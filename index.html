@@ -1,0 +1,260 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>Магазин</title>
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<style>
+  :root {
+    --bg: #0d0e12;
+    --card: #17191f;
+    --card2: #1f222a;
+    --line: #262a33;
+    --text: #f2f3f5;
+    --hint: #8b90a0;
+    --accent: #8b5cf6;
+    --accent2: #22d3ee;
+    --grad: linear-gradient(135deg, #8b5cf6 0%, #22d3ee 100%);
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+  body { font-family: -apple-system, system-ui, "Segoe UI", Roboto, sans-serif;
+         background: var(--bg); color: var(--text); padding: 0 16px 100px; min-height: 100vh; }
+  body::before { content: ""; position: fixed; top: -150px; left: 50%; transform: translateX(-50%);
+         width: 420px; height: 300px; background: radial-gradient(circle, #8b5cf633, transparent 70%);
+         pointer-events: none; z-index: 0; }
+  #shop, #cart { position: relative; z-index: 1; }
+
+  header { padding: 22px 0 16px; }
+  h1 { font-size: 26px; font-weight: 800; letter-spacing: -0.5px;
+       background: var(--grad); -webkit-background-clip: text; background-clip: text; color: transparent; }
+  .sub { color: var(--hint); font-size: 13px; margin-top: 6px; line-height: 1.45; }
+  .badge { display: inline-flex; align-items: center; gap: 6px; margin-top: 10px; padding: 6px 10px;
+           background: var(--card); border: 1px solid var(--line); border-radius: 10px; font-size: 12px; color: var(--hint); }
+
+  .cats { display: flex; gap: 8px; overflow-x: auto; margin-bottom: 16px; padding-bottom: 4px; scrollbar-width: none; }
+  .cats::-webkit-scrollbar { display: none; }
+  .cat { border: 1px solid var(--line); background: var(--card); color: var(--hint); padding: 9px 16px;
+         border-radius: 12px; font-size: 14px; font-weight: 500; white-space: nowrap; cursor: pointer; transition: .2s; }
+  .cat.active { background: var(--grad); color: #fff; border-color: transparent; }
+
+  .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  .item { background: var(--card); border: 1px solid var(--line); border-radius: 18px; padding: 10px;
+          display: flex; flex-direction: column; animation: up .35s ease both; }
+  @keyframes up { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+  .pic { aspect-ratio: 1; border-radius: 14px; background: radial-gradient(circle at 30% 20%, #2a2440, var(--card2) 70%);
+         display: flex; align-items: center; justify-content: center; font-size: 52px; overflow: hidden; }
+  .pic img { width: 100%; height: 100%; object-fit: cover; }
+  .name { font-size: 15px; font-weight: 700; margin-top: 10px; }
+  .desc { font-size: 12px; color: var(--hint); margin-top: 3px; flex: 1; }
+  .price { font-size: 16px; font-weight: 800; margin-top: 8px; }
+  .add { margin-top: 10px; border: none; background: var(--card2); color: var(--text); border: 1px solid var(--line);
+         border-radius: 12px; padding: 10px; font-size: 14px; font-weight: 600; cursor: pointer; transition: .2s; }
+  .add:active { transform: scale(.97); }
+  .qty { margin-top: 10px; display: flex; align-items: center; justify-content: space-between;
+         background: var(--grad); color: #fff; border-radius: 12px; }
+  .qty button { border: none; background: none; color: inherit; font-size: 20px; width: 42px; height: 38px; cursor: pointer; }
+  .qty span { font-weight: 800; }
+
+  #cart { display: none; padding-top: 18px; }
+  #cart h1 { margin-bottom: 14px; }
+  .back { background: none; border: none; color: var(--accent2); font-size: 15px; margin-bottom: 8px; cursor: pointer; }
+  .box { background: var(--card); border: 1px solid var(--line); border-radius: 18px; padding: 4px 14px; }
+  .row { display: flex; justify-content: space-between; align-items: center; padding: 12px 0;
+         border-bottom: 1px solid var(--line); font-size: 15px; }
+  .row:last-child { border-bottom: none; }
+  .row small { color: var(--hint); }
+  .total { display: flex; justify-content: space-between; font-size: 18px; font-weight: 800; margin: 16px 2px; }
+  .note { font-size: 13px; color: var(--hint); margin: -6px 2px 14px; }
+  label { display: block; font-size: 13px; color: var(--hint); margin: 12px 2px 6px; }
+  input, textarea { width: 100%; padding: 13px; border-radius: 12px; border: 1px solid var(--line);
+         background: var(--card); color: var(--text); font-size: 15px; font-family: inherit; outline: none; transition: .2s; }
+  input:focus, textarea:focus { border-color: var(--accent); }
+
+  #fallbackBtn { display: none; position: fixed; left: 16px; right: 16px; bottom: 16px; border: none; z-index: 5;
+         background: var(--grad); color: #fff; padding: 15px; border-radius: 14px;
+         font-size: 16px; font-weight: 700; cursor: pointer; box-shadow: 0 8px 30px #8b5cf655; }
+  .toast { position: fixed; left: 50%; bottom: 90px; transform: translateX(-50%); background: #2a2d36;
+         border: 1px solid var(--line); color: #fff; padding: 11px 16px; border-radius: 12px; font-size: 14px;
+         display: none; text-align: center; z-index: 6; width: max-content; max-width: 90%; }
+</style>
+</head>
+<body>
+
+<!-- ==================== НАСТРОЙКИ: меняйте здесь ==================== -->
+<script>
+const SHOP = {
+  name: "Мой магазин",
+  slogan: "Доставка по Бишкеку от 300 сом. Оплата после получения товара",
+  currency: "сом",
+  manager: "adik_kg"   // сюда приходят заказы
+};
+
+// Товары: emoji или ссылка на фото (img: "https://...")
+const PRODUCTS = [
+  { id: 1, cat: "Наушники", name: "TWS Pro",        desc: "Беспроводные, шумодав", price: 2500, emoji: "🎧" },
+  { id: 2, cat: "Наушники", name: "Bass Mini",      desc: "Компактные",            price: 1400, emoji: "🎵" },
+  { id: 3, cat: "Зарядки",  name: "Power Bank 20K", desc: "20 000 mAh",            price: 1900, emoji: "🔋" },
+  { id: 4, cat: "Зарядки",  name: "Зарядка 33W",    desc: "Быстрая, Type-C",       price: 900,  emoji: "⚡" },
+  { id: 5, cat: "Чехлы",    name: "Чехол Matte",    desc: "Матовый, чёрный",       price: 600,  emoji: "📱" },
+  { id: 6, cat: "Чехлы",    name: "Защитное стекло",desc: "9H, с установкой",      price: 400,  emoji: "🛡️" }
+];
+</script>
+<!-- ================================================================== -->
+
+<div id="shop">
+  <header>
+    <h1 id="shopName"></h1>
+    <div class="badge">🚚 <span id="shopSlogan"></span></div>
+  </header>
+  <div class="cats" id="cats"></div>
+  <div class="grid" id="grid"></div>
+</div>
+
+<div id="cart">
+  <button class="back" onclick="showShop()">← Назад к товарам</button>
+  <h1>Ваш заказ</h1>
+  <div class="box" id="cartList"></div>
+  <div class="total"><span>Итого</span><span id="cartTotal"></span></div>
+  <div class="note" id="cartNote"></div>
+  <label>Имя</label>
+  <input id="fName" placeholder="Как к вам обращаться">
+  <label>Телефон</label>
+  <input id="fPhone" type="tel" placeholder="+996 ...">
+  <label>Адрес и комментарий</label>
+  <textarea id="fComment" rows="3" placeholder="Улица, дом, удобное время"></textarea>
+</div>
+
+<button id="fallbackBtn"></button>
+<div class="toast" id="toast"></div>
+
+<script>
+const tg = window.Telegram ? Telegram.WebApp : null;
+const inTelegram = !!(tg && tg.initData);
+if (tg) {
+  tg.ready(); tg.expand();
+  try { tg.setHeaderColor("#0d0e12"); tg.setBackgroundColor("#0d0e12"); } catch (e) {}
+}
+
+const cart = {};
+let currentCat = "Все";
+let screen = "shop";
+
+const fmt = n => n.toLocaleString("ru-RU") + " " + SHOP.currency;
+const byId = id => PRODUCTS.find(p => p.id === id);
+const cartCount = () => Object.values(cart).reduce((a, b) => a + b, 0);
+const cartSum = () => Object.entries(cart).reduce((s, [id, q]) => s + byId(+id).price * q, 0);
+
+document.getElementById("shopName").textContent = SHOP.name;
+document.getElementById("shopSlogan").textContent = SHOP.slogan;
+document.getElementById("cartNote").textContent = SHOP.slogan;
+document.title = SHOP.name;
+
+function renderCats() {
+  const cats = ["Все", ...new Set(PRODUCTS.map(p => p.cat))];
+  document.getElementById("cats").innerHTML = cats.map(c =>
+    `<button class="cat ${c === currentCat ? "active" : ""}" onclick="setCat('${c}')">${c}</button>`).join("");
+}
+function setCat(c) { currentCat = c; renderCats(); renderGrid(); }
+
+function renderGrid() {
+  const list = PRODUCTS.filter(p => currentCat === "Все" || p.cat === currentCat);
+  document.getElementById("grid").innerHTML = list.map((p, i) => {
+    const q = cart[p.id] || 0;
+    const pic = p.img ? `<img src="${p.img}" alt="">` : p.emoji;
+    const ctrl = q
+      ? `<div class="qty"><button onclick="change(${p.id},-1)">−</button><span>${q}</span><button onclick="change(${p.id},1)">+</button></div>`
+      : `<button class="add" onclick="change(${p.id},1)">В корзину</button>`;
+    return `<div class="item" style="animation-delay:${i * 40}ms"><div class="pic">${pic}</div><div class="name">${p.name}</div>
+            <div class="desc">${p.desc}</div><div class="price">${fmt(p.price)}</div>${ctrl}</div>`;
+  }).join("");
+}
+
+function change(id, d) {
+  cart[id] = (cart[id] || 0) + d;
+  if (cart[id] <= 0) delete cart[id];
+  if (tg && tg.HapticFeedback) tg.HapticFeedback.impactOccurred("light");
+  if (screen === "shop") renderGrid();
+  updateButton();
+}
+
+function renderCart() {
+  document.getElementById("cartList").innerHTML = Object.entries(cart).map(([id, q]) => {
+    const p = byId(+id);
+    return `<div class="row"><span>${p.emoji || ""} ${p.name} <small>× ${q}</small></span><b>${fmt(p.price * q)}</b></div>`;
+  }).join("");
+  document.getElementById("cartTotal").textContent = fmt(cartSum());
+}
+
+function showShop() {
+  screen = "shop";
+  document.getElementById("shop").style.display = "block";
+  document.getElementById("cart").style.display = "none";
+  if (tg) tg.BackButton.hide();
+  renderGrid(); updateButton();
+}
+function showCart() {
+  screen = "cart";
+  document.getElementById("shop").style.display = "none";
+  document.getElementById("cart").style.display = "block";
+  if (tg) tg.BackButton.show();
+  renderCart(); updateButton();
+  window.scrollTo(0, 0);
+}
+
+function updateButton() {
+  const n = cartCount();
+  const text = screen === "shop" ? `Корзина · ${n} шт · ${fmt(cartSum())}` : "Оформить заказ";
+  const visible = n > 0;
+  if (inTelegram) {
+    tg.MainButton.setParams({ text, color: "#8b5cf6", text_color: "#ffffff" });
+    visible ? tg.MainButton.show() : tg.MainButton.hide();
+  } else {
+    const b = document.getElementById("fallbackBtn");
+    b.textContent = text;
+    b.style.display = visible ? "block" : "none";
+  }
+}
+function onMainClick() { screen === "shop" ? showCart() : checkout(); }
+
+function toast(msg) {
+  const t = document.getElementById("toast");
+  t.textContent = msg; t.style.display = "block";
+  setTimeout(() => t.style.display = "none", 3500);
+}
+
+function checkout() {
+  const name = document.getElementById("fName").value.trim();
+  const phone = document.getElementById("fPhone").value.trim();
+  const comment = document.getElementById("fComment").value.trim();
+  if (!name || !phone) { toast("Укажите имя и телефон"); return; }
+
+  const user = inTelegram && tg.initDataUnsafe.user;
+  const lines = Object.entries(cart).map(([id, q]) => {
+    const p = byId(+id); return `• ${p.name} × ${q} = ${fmt(p.price * q)}`;
+  });
+  const text = [
+    `🛒 Новый заказ — ${SHOP.name}`, "", ...lines, "",
+    `Итого: ${fmt(cartSum())}`, "",
+    `Имя: ${name}`, `Телефон: ${phone}`,
+    comment ? `Адрес/комментарий: ${comment}` : "",
+    user && user.username ? `Telegram: @${user.username}` : ""
+  ].filter(Boolean).join("\n");
+
+  if (navigator.clipboard) navigator.clipboard.writeText(text).catch(() => {});
+  const link = `https://t.me/${SHOP.manager}?text=${encodeURIComponent(text)}`;
+  if (inTelegram) { tg.openTelegramLink(link); tg.close(); }
+  else { window.open(link, "_blank"); toast("Заказ скопирован — отправьте его менеджеру"); }
+}
+
+if (inTelegram) {
+  tg.MainButton.onClick(onMainClick);
+  tg.BackButton.onClick(showShop);
+} else {
+  document.getElementById("fallbackBtn").onclick = onMainClick;
+}
+
+renderCats(); showShop();
+</script>
+</body>
+</html>
